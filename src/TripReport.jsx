@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { REQUIRED, buildReport, dedupe, normalize, pct } from './report.js'
 import { loadFiles } from './readFiles.js'
+import { Kpi, Kpis, PageBand } from './ui.jsx'
+import { NAMES } from './names.js'
 import Uploader, { PartsList } from './Uploader.jsx'
 import { dailySample } from './sample.js'
 import { downloadExcel } from './excel.js'
@@ -39,9 +41,9 @@ export default function TripReport({ parts, setParts }) {
   const download = () => downloadExcel(report, title, `Daily_Trip_Report_${shownDate || 'report'}.xlsx`)
 
   return (
-    <div>
+    <div className="dash">
+      <PageBand id="daily" title={NAMES.daily} />
       <header className="bar no-print">
-        <h1>Daily Trip Report</h1>
         <div className="controls">
           <Uploader parts={parts} onFile={onFile} onSample={() => { setParts(dailySample()); setDate(''); setError('') }} onClear={() => { setParts([]); setDate(''); setError('') }} />
           <label>Leg <input value={leg} onChange={(e) => setLeg(e.target.value)} size={8} /></label>
@@ -52,6 +54,18 @@ export default function TripReport({ parts, setParts }) {
         <PartsList parts={parts} onRemove={(i) => { setParts((ps) => ps.filter((_, j) => j !== i)); setDate('') }} summary={`Total ${rows.length} unique rows${dups > 0 ? `, ${dups} duplicate rows hata diye` : ''}`} />
         {error && <p className="error">{error}</p>}
       </header>
+      {report && (
+        <div className="no-print">
+          <Kpis>
+            <Kpi label="Total Trips" value={report.plantTotal.trips} />
+            <Kpi label="Block Covered" value={report.plantTotal.blocks} />
+            <Kpi label="Delivered" value={report.plantTotal.delivered} tone="ok" />
+            <Kpi label="Pending" value={report.plantTotal.pending} tone="hot" />
+            <Kpi label="Tracking Compliance" value={pct(report.transporter.at(-1).compliance)} sub={`${report.transporter.at(-1).tracked} tracked / ${report.transporter.at(-1).untracked} untracked`} />
+            <Kpi label="Delivery Ratio" value={pct(report.transporter.at(-1).ratio)} sub={`${report.transporter.at(-1).delivered} / ${report.transporter.at(-1).grand} blocks`} />
+          </Kpis>
+        </div>
+      )}
 
       {!report && !error && (
         <p className="empty no-print">
@@ -60,7 +74,7 @@ export default function TripReport({ parts, setParts }) {
       )}
 
       {report && (
-        <section className="sheet">
+        <section className="sheet report">
           <h2 className="title">{title}</h2>
 
           <table>

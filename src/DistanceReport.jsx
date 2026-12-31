@@ -1,6 +1,8 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { D_REQUIRED, buildPivot, detailRows, prepareMany } from './distance.js'
+import { BUCKETS, D_REQUIRED, buildPivot, detailRows, prepareMany } from './distance.js'
 import { loadFiles } from './readFiles.js'
+import { Kpi, Kpis, PageBand } from './ui.jsx'
+import { NAMES } from './names.js'
 import Uploader, { PartsList } from './Uploader.jsx'
 import { distanceSample } from './sample.js'
 import { downloadDetailExcel, downloadDistanceExcel } from './distanceExcel.js'
@@ -59,9 +61,9 @@ export default function DistanceReport({ parts, setParts }) {
   const download = () => downloadDistanceExcel(data, `Distance_Report_${new Date().toISOString().slice(0, 10)}.xlsx`)
 
   return (
-    <div>
+    <div className="dash">
+      <PageBand id="distance" title={NAMES.distance} />
       <header className="bar no-print">
-        <h1>Distance Report</h1>
         <div className="controls">
           <Uploader parts={parts} onFile={onFile} onSample={() => { setParts(distanceSample()); setDetail(null); setError('') }} onClear={() => { setParts([]); setDetail(null); setError('') }} />
           <label><input type="checkbox" checked={unique} onChange={(e) => setUnique(e.target.checked)} /> Unique LR No (COUNTUNIQUE)</label>
@@ -71,6 +73,18 @@ export default function DistanceReport({ parts, setParts }) {
         <PartsList parts={parts} onRemove={(i) => { setParts((ps) => ps.filter((_, j) => j !== i)); setDetail(null) }} summary={data ? `Total ${data.rows.length} rows${pivot.skipped > 0 ? `, ${pivot.skipped} rows mein distance khali/galat tha (pivot mein nahi gine)` : ''}` : ''} />
         {error && <p className="error">{error}</p>}
       </header>
+      {pivot && (
+        <div className="no-print">
+          <Kpis>
+            <Kpi label="Trips analysed" value={grand.total} />
+            <Kpi label="Plants" value={groups.length} />
+            <Kpi label="Blocks" value={groups.reduce((s, g) => s + g.blocks.length, 0)} />
+            <Kpi label="0 - 0.5 km" value={grand.cells[pivot.buckets.indexOf(BUCKETS[0])] ?? 0} tone="ok" />
+            <Kpi label="Beyond 100 km" value={grand.cells[pivot.buckets.indexOf(BUCKETS[5])] ?? 0} tone="hot" />
+            <Kpi label="Distance missing" value={pivot.skipped} />
+          </Kpis>
+        </div>
+      )}
 
       {!pivot && !error && (
         <p className="empty no-print">Raw data upload karo. Zaroori columns: LR No, Plant Name, Block Name 1, Destination Aerial Distance.</p>

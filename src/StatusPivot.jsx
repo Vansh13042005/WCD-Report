@@ -4,6 +4,8 @@ import { COLS, buildStatusTree } from './status.js'
 import { loadFiles } from './readFiles.js'
 import Uploader, { PartsList } from './Uploader.jsx'
 import { dailySample } from './sample.js'
+import { Kpi, Kpis, PageBand } from './ui.jsx'
+import { NAMES } from './names.js'
 import { downloadRowsExcel } from './distanceExcel.js'
 
 const MODE_LABEL = { delivery: 'Delivery status', tracking: 'Tracking status', both: 'Dono saath' }
@@ -46,10 +48,9 @@ export default function StatusPivot({ parts, setParts }) {
   const Tog = ({ open, onClick, label }) => <button className="tog" aria-expanded={open} aria-label={label} onClick={onClick}>{open ? '−' : '+'}</button>
 
   return (
-    <div>
+    <div className="dash">
+      <PageBand id="status" title={NAMES.status} />
       <header className="bar no-print">
-        <h1>Status Pivot</h1>
-        <p className="note">Plant › LR No › Block ke hisaab se delivery aur tracking status. Count blocks ka hai.</p>
         <div className="controls">
           <Uploader parts={parts} onFile={onFile} onSample={() => { setParts(dailySample()); setError('') }} onClear={() => { setParts([]); setError('') }} />
           <span className="seg" role="group" aria-label="Status chuno">
@@ -58,11 +59,23 @@ export default function StatusPivot({ parts, setParts }) {
           <button className="ghost" disabled={!tree} onClick={() => setOpenP(Object.fromEntries(tree.plants.map((p) => [p.label, true])))}>Sab plant kholo (+)</button>
           <button className="ghost" disabled={!tree} onClick={() => { setOpenP({}); setOpenL({}) }}>Sab band karo (−)</button>
         </div>
-        <PartsList parts={parts} onRemove={(i) => setParts((ps) => ps.filter((_, j) => j !== i))} summary={`Total ${rows.length} unique rows (Daily Trip Report wala hi data)`} />
+        <PartsList parts={parts} onRemove={(i) => setParts((ps) => ps.filter((_, j) => j !== i))} summary={`Total ${rows.length} unique rows`} />
         {error && <p className="error">{error}</p>}
       </header>
+      {rows.length > 0 && (
+        <div className="no-print">
+          <Kpis>
+            <Kpi label="Trips (LR No)" value={new Set(rows.map((r) => r['LR No'])).size} />
+            <Kpi label="Blocks" value={rows.length} />
+            <Kpi label="Delivered" value={rows.filter(COLS.Delivered).length} tone="ok" />
+            <Kpi label="Pending" value={rows.filter(COLS.Pending).length} tone="hot" />
+            <Kpi label="Tracked" value={rows.filter(COLS.Tracked).length} tone="ok" />
+            <Kpi label="Untracked" value={rows.filter(COLS.Untracked).length} tone="hot" />
+          </Kpis>
+        </div>
+      )}
 
-      {!tree && !error && <p className="empty no-print">Daily Trip Report wala raw data upload karo (ya "Sample data se try karo" dabao).</p>}
+      {!tree && !error && <p className="empty no-print">Raw data upload karo (ya "Sample data se try karo" dabao). Is page ka data Daily Trip Report se alag hai.</p>}
 
       {tree && (
         <section className="sheet">
